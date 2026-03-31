@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mi Panel" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <title>Mi Panel de Productividad</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeede8;
+      --bg-success: #eaf3de;
+      --text-primary: #1a1a18;
+      --text-secondary: #5f5e5a;
+      --text-tertiary: #888780;
+      --text-success: #3b6d11;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --border-success: #c0dd97;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #1a1a18;
+        --bg-success: #173404;
+        --text-primary: #f0efe9;
+        --text-secondary: #b4b2a9;
+        --text-tertiary: #888780;
+        --text-success: #c0dd97;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.2);
+        --border-success: #3b6d11;
+      }
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-bottom: calc(1rem + var(--safe-bottom));
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header fijo tipo app nativa */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border);
+      padding: calc(var(--safe-top) + 14px) 1.25rem 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .app-title { font-size: 17px; font-weight: 500; color: var(--text-primary); }
+    .save-indicator { font-size: 11px; color: var(--text-tertiary); }
+
+    .scroll-content { padding: 1rem; max-width: 520px; margin: 0 auto; }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 12px;
+    }
+
+    .section-title { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 10px; }
+    .card-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+    .stat-num { font-size: 24px; font-weight: 500; color: var(--text-primary); }
+    .stat-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .grid-2 .card { margin-bottom: 0; }
+
+    /* Pomodoro */
+    .pomodoro-ring { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0; }
+    .ring-wrap { position: relative; width: 150px; height: 150px; margin-bottom: 16px; }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .ring-time { font-size: 28px; font-weight: 500; color: var(--text-primary); letter-spacing: -0.5px; }
+    .ring-label { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+
+    .pom-controls { display: flex; gap: 10px; width: 100%; max-width: 260px; }
+    .pom-controls button { flex: 1; padding: 10px 14px; font-size: 14px; }
+    .pom-count { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
+
+    .mode-badge { display: inline-block; font-size: 11px; padding: 3px 12px; border-radius: var(--radius-md); margin-bottom: 10px; }
+    .mode-focus { background: #E1F5EE; color: #0F6E56; }
+    .mode-break { background: #E6F1FB; color: #185FA5; }
+
+    /* Botones */
+    button {
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: transparent;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button:active { background: var(--bg-secondary); transform: scale(0.97); }
+
+    /* Inputs */
+    input[type="text"] {
+      font-family: var(--font);
+      font-size: 16px; /* 16px evita zoom en iOS */
+      color: var(--text-primary);
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      width: 100%;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type="text"]:focus { box-shadow: 0 0 0 2px rgba(29,158,117,0.25); border-color: #1D9E75; }
+    input::placeholder { color: var(--text-tertiary); }
+
+    /* Tareas */
+    .task-input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .task-input-row input { flex: 1; }
+    .task-list { display: flex; flex-direction: column; gap: 6px; }
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      min-height: 44px;
+    }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--text-tertiary); }
+    .task-check {
+      width: 20px; height: 20px;
+      border: 1.5px solid var(--border-md);
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      background: var(--bg-primary);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .task-check.checked { background: var(--bg-success); border-color: var(--border-success); }
+    .task-check.checked::after {
+      content: '';
+      display: block;
+      width: 10px; height: 6px;
+      border-left: 2px solid var(--text-success);
+      border-bottom: 2px solid var(--text-success);
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .task-text { font-size: 15px; color: var(--text-primary); flex: 1; line-height: 1.4; }
+    .task-del { font-size: 22px; color: var(--text-tertiary); cursor: pointer; padding: 0 4px; -webkit-tap-highlight-color: transparent; }
+    .task-del:active { color: #e24b4a; }
+
+    /* Progreso */
+    .progress-bar-wrap { background: var(--bg-secondary); border-radius: 999px; height: 6px; overflow: hidden; margin-top: 8px; }
+    .progress-bar-fill { height: 100%; border-radius: 999px; background: #1D9E75; transition: width 0.3s; }
+
+    /* Log */
+    .log-list { display: flex; flex-direction: column; gap: 6px; }
+    .log-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-secondary); border-radius: var(--radius-md); }
+    .log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .log-dot.focus { background: #1D9E75; }
+    .log-dot.break { background: #378ADD; }
+    .log-time { color: var(--text-tertiary); margin-left: auto; font-size: 12px; }
+
+    .empty-msg { font-size: 13px; color: var(--text-tertiary); text-align: center; padding: 1rem 0; }
+
+    /* Banner de instalación */
+    #install-banner {
+      display: none;
+      position: fixed;
+      bottom: calc(1rem + var(--safe-bottom));
+      left: 1rem; right: 1rem;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+      z-index: 100;
+      align-items: center;
+      gap: 12px;
+    }
+    #install-banner.visible { display: flex; }
+    .install-text { flex: 1; font-size: 13px; color: var(--text-primary); line-height: 1.4; }
+    .install-text span { color: var(--text-secondary); font-size: 12px; display: block; margin-top: 2px; }
+    .install-btn { font-size: 13px; padding: 8px 14px; background: #1D9E75; color: #fff; border: none; border-radius: var(--radius-md); white-space: nowrap; }
+    .install-close { font-size: 20px; color: var(--text-tertiary); cursor: pointer; padding: 0 4px; background: none; border: none; }
+
+    .reset-btn { font-size: 12px; color: var(--text-tertiary); background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline; }
+    .reset-btn:active { color: #e24b4a; }
+  </style>
+</head>
+<body>
+
+  <div class="app-header">
+    <span class="app-title">Mi panel</span>
+    <span class="save-indicator" id="save-indicator">Cargando...</span>
+  </div>
+
+  <div class="scroll-content">
+
+    <!-- Pomodoro -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="section-title" style="margin-bottom:0;">Pomodoro</div>
+        <button class="reset-btn" onclick="resetDay()">Reiniciar día</button>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="mode-badge mode-focus" id="mode-badge">Foco</span>
+      </div>
+      <div class="pomodoro-ring">
+        <div class="ring-wrap">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="64" fill="none" stroke="var(--border)" stroke-width="9"/>
+            <circle cx="75" cy="75" r="64" fill="none" stroke="#1D9E75" stroke-width="9"
+              stroke-linecap="round"
+              stroke-dasharray="402.1"
+              stroke-dashoffset="0"
+              id="ring-circle"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-time" id="timer-display">25:00</div>
+            <div class="ring-label" id="timer-label">Sesión de foco</div>
+          </div>
+        </div>
+        <div class="pom-controls">
+          <button id="btn-start" onclick="toggleTimer()">Iniciar</button>
+          <button onclick="resetTimer()">Reiniciar</button>
+        </div>
+        <div class="pom-count" id="pom-count">Pomodoros hoy: 0</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Completadas</div>
+        <div class="stat-num" id="stat-done">0</div>
+        <div class="stat-sub">tareas hoy</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;" id="progress-label">0 de 0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Tiempo enfocado</div>
+        <div class="stat-num" id="stat-focus">0m</div>
+        <div class="stat-sub">acumulado hoy</div>
+      </div>
+    </div>
+
+    <!-- Tareas -->
+    <div class="card">
+      <div class="section-title">Tareas del día</div>
+      <div class="task-input-row">
+        <input type="text" id="task-input" placeholder="Agregar tarea..."
+          onkeydown="if(event.key==='Enter') addTask()" />
+        <button onclick="addTask()">Agregar</button>
+      </div>
+      <div class="task-list" id="task-list">
+        <div class="empty-msg">Sin tareas. ¡Agregá una!</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div class="section-title">Registro del día</div>
+      <div class="log-list" id="log-list">
+        <div class="empty-msg">Aún no hay registros.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Banner instalación -->
+  <div id="install-banner">
+    <div class="install-text">
+      Instalá esta app en tu celular
+      <span>Funciona sin internet, como app nativa</span>
+    </div>
+    <button class="install-btn" onclick="installApp()">Instalar</button>
+    <button class="install-close" onclick="closeBanner()">×</button>
+  </div>
+
+  <script>
+    // — Service Worker registro —
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // — Install prompt —
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('install-banner').classList.add('visible');
+    });
+
+    function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        closeBanner();
+      });
+    }
+
+    function closeBanner() {
+      document.getElementById('install-banner').classList.remove('visible');
+    }
+
+    // — Estado y persistencia —
+    const FOCUS = 25 * 60, BREAK = 5 * 60;
+    const circumference = 2 * Math.PI * 64;
+    const TODAY = new Date().toISOString().slice(0, 10);
+    const KEY = 'panel_prod_' + TODAY;
+
+    let state = { tasks: [], logs: [], pomoCount: 0, focusSeconds: 0 };
+    let remaining = FOCUS, running = false, interval = null, isBreak = false;
+
+    const circle = document.getElementById('ring-circle');
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) state = JSON.parse(raw);
+        const saved = localStorage.getItem('panel_saved_at');
+        document.getElementById('save-indicator').textContent = saved ? 'Guardado ' + saved : '';
+      } catch(e) {}
+      document.getElementById('pom-count').textContent = 'Pomodoros hoy: ' + state.pomoCount;
+      document.getElementById('stat-focus').textContent = Math.round(state.focusSeconds / 60) + 'm';
+      renderTasks(); renderLog();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(state));
+        const now = new Date();
+        const ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+        localStorage.setItem('panel_saved_at', ts);
+        document.getElementById('save-indicator').textContent = 'Guardado ' + ts;
+      } catch(e) {}
+    }
+
+    function resetDay() {
+      if (!confirm('¿Reiniciar el día? Se borrarán tareas y registro.')) return;
+      state = { tasks: [], logs: [], pomoCount: 0, focusSeconds: 0 };
+      saveState();
+      clearInterval(interval); running = false; isBreak = false; remaining = FOCUS;
+      document.getElementById('btn-start').textContent = 'Iniciar';
+      setMode(false);
+      document.getElementById('pom-count').textContent = 'Pomodoros hoy: 0';
+      document.getElementById('stat-focus').textContent = '0m';
+      updateDisplay(); renderTasks(); renderLog();
+    }
+
+    function setMode(breakMode) {
+      isBreak = breakMode;
+      document.getElementById('mode-badge').textContent = breakMode ? 'Descanso' : 'Foco';
+      document.getElementById('mode-badge').className = 'mode-badge ' + (breakMode ? 'mode-break' : 'mode-focus');
+      document.getElementById('timer-label').textContent = breakMode ? 'Descanso corto' : 'Sesión de foco';
+      circle.style.stroke = breakMode ? '#378ADD' : '#1D9E75';
+    }
+
+    function updateRing(secs, total) {
+      circle.style.strokeDashoffset = circumference * (1 - secs / total);
+    }
+
+    function formatTime(s) {
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function updateDisplay() {
+      document.getElementById('timer-display').textContent = formatTime(remaining);
+      updateRing(remaining, isBreak ? BREAK : FOCUS);
+    }
+
+    function toggleTimer() {
+      if (running) {
+        clearInterval(interval); running = false;
+        document.getElementById('btn-start').textContent = 'Reanudar';
+      } else {
+        running = true;
+        document.getElementById('btn-start').textContent = 'Pausar';
+        interval = setInterval(() => {
+          if (remaining > 0) {
+            remaining--;
+            if (!isBreak) {
+              state.focusSeconds++;
+              if (state.focusSeconds % 30 === 0) saveState();
+            }
+            updateDisplay();
+            document.getElementById('stat-focus').textContent = Math.round(state.focusSeconds / 60) + 'm';
+          } else {
+            clearInterval(interval); running = false;
+            if (!isBreak) {
+              state.pomoCount++;
+              document.getElementById('pom-count').textContent = 'Pomodoros hoy: ' + state.pomoCount;
+              addLog('Sesión de foco completada', 'focus');
+              setMode(true); remaining = BREAK;
+            } else {
+              addLog('Descanso completado', 'break');
+              setMode(false); remaining = FOCUS;
+            }
+            document.getElementById('btn-start').textContent = 'Iniciar';
+            updateDisplay(); saveState();
+            // Vibración al terminar (solo móvil)
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(interval); running = false;
+      remaining = FOCUS; setMode(false);
+      document.getElementById('btn-start').textContent = 'Iniciar';
+      updateDisplay();
+    }
+
+    function addTask() {
+      const input = document.getElementById('task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.tasks.push({ text, done: false });
+      input.value = '';
+      saveState(); renderTasks();
+    }
+
+    function toggleTask(i) {
+      state.tasks[i].done = !state.tasks[i].done;
+      saveState(); renderTasks();
+    }
+
+    function deleteTask(i) {
+      state.tasks.splice(i, 1);
+      saveState(); renderTasks();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('task-list');
+      const done = state.tasks.filter(t => t.done).length;
+      document.getElementById('stat-done').textContent = done;
+      const pct = state.tasks.length ? Math.round(done / state.tasks.length * 100) : 0;
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('progress-label').textContent = done + ' de ' + state.tasks.length;
+      if (!state.tasks.length) { list.innerHTML = '<div class="empty-msg">Sin tareas. ¡Agregá una!</div>'; return; }
+      list.innerHTML = state.tasks.map((t, i) => `
+        <div class="task-item ${t.done ? 'done' : ''}">
+          <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask(${i})"></div>
+          <span class="task-text">${t.text}</span>
+          <span class="task-del" onclick="deleteTask(${i})">×</span>
+        </div>`).join('');
+    }
+
+    function addLog(text, type) {
+      const now = new Date();
+      const ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      state.logs.unshift({ text, type, time: ts });
+      saveState(); renderLog();
+    }
+
+    function renderLog() {
+      const list = document.getElementById('log-list');
+      if (!state.logs.length) { list.innerHTML = '<div class="empty-msg">Aún no hay registros.</div>'; return; }
+      list.innerHTML = state.logs.map(l => `
+        <div class="log-item">
+          <div class="log-dot ${l.type}"></div>
+          <span style="color:var(--text-primary);font-size:14px;">${l.text}</span>
+          <span class="log-time">${l.time}</span>
+        </div>`).join('');
+    }
+
+    updateDisplay();
+    loadState();
+  </script>
+</body>
+</html>

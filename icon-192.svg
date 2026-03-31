@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="40" fill="#1D9E75"/>
+  <circle cx="96" cy="92" r="52" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="8"/>
+  <circle cx="96" cy="92" r="52" fill="none" stroke="white" stroke-width="8"
+    stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="82"
+    transform="rotate(-90 96 92)"/>
+  <text x="96" y="100" text-anchor="middle" font-family="-apple-system, sans-serif"
+    font-size="28" font-weight="500" fill="white">25:00</text>
+  <rect x="60" y="148" width="72" height="8" rx="4" fill="rgba(255,255,255,0.35)"/>
+  <rect x="60" y="148" width="40" height="8" rx="4" fill="white"/>
+</svg>
